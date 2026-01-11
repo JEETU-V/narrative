@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Backstory Consistency Analyzer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .input-panel, .results-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: #333;
+            font-size: 1em;
+        }
+
+        input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 0.95em;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+
+        input[type="file"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .file-helper {
+            font-size: 0.85em;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 0.95em;
+            font-family: 'Segoe UI', sans-serif;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 0.95em;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .char-count {
+            font-size: 0.85em;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 10px;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .verdict-box {
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 1.2em;
+            font-weight: 600;
+        }
+
+        .verdict-consistent {
+            background: #d4edda;
+            border: 2px solid #28a745;
+            color: #155724;
+        }
+
+        .verdict-contradicts {
+            background: #f8d7da;
+            border: 2px solid #dc3545;
+            color: #721c24;
+        }
+
+        .verdict-value {
+            font-size: 1.5em;
+            margin: 10px 0;
+        }
+
+        .confidence {
+            font-size: 0.9em;
+            margin-top: 10px;
+            opacity: 0.8;
+        }
+
+        .module-result {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+
+        .module-result.consistent {
+            border-left-color: #28a745;
+        }
+
+        .module-result.contradicts {
+            border-left-color: #dc3545;
+        }
+
+        .module-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .module-name {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .module-verdict {
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+
+        .module-verdict.consistent {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .module-verdict.contradicts {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .module-score {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 8px;
+        }
+
+        .module-reasoning {
+            font-size: 0.9em;
+            color: #555;
+            line-height: 1.5;
+            white-space: pre-wrap;
+        }
+
+        .loading {
+            text-align: center;
+            color: #667eea;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #f8d7da;
+            border: 2px solid #dc3545;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+
+        .summary {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            font-size: 0.95em;
+            line-height: 1.6;
+            color: #1976D2;
+        }
+
+        .final-reasoning {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-size: 0.9em;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            color: #333;
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        textarea {
+            height: 200px;
+        }
+
+        .results-content {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-indicator.consistent {
+            background: #28a745;
+        }
+
+        .status-indicator.contradicts {
+            background: #dc3545;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📖 Backstory Consistency Analyzer</h1>
+            <p>Verify narrative-backstory consistency with AI-powered multi-module analysis</p>
+        </header>
+
+        <div class="main-grid">
+            <!-- Input Panel -->
+            <div class="input-panel">
+                <h2>📝 Story & Backstory</h2>
+
+                <div class="input-group">
+                    <label for="narrative">Narrative / Story Text</label>
+                    <textarea 
+                        id="narrative" 
+                        placeholder="Paste your story text here OR use the file upload below..."
+                    ></textarea>
+                    <div class="char-count">
+                        <span id="narrative-count">0</span> characters
+                    </div>
+                    <div class="file-helper">
+                        Or upload a text/CSV file:
+                    </div>
+                    <input 
+                        type="file" 
+                        id="narrative-file" 
+                        accept=".txt,.csv"
+                    >
+                </div>
+
+                <div class="input-group">
+                    <label for="backstory">Character Backstory</label>
+                    <textarea 
+                        id="backstory" 
+                        placeholder="Paste backstory text here OR use the file upload below..."
+                    ></textarea>
+                    <div class="char-count">
+                        <span id="backstory-count">0</span> characters
+                    </div>
+                    <div class="file-helper">
+                        Or upload a text/CSV file:
+                    </div>
+                    <input 
+                        type="file" 
+                        id="backstory-file" 
+                        accept=".txt,.csv"
+                    >
+                </div>
+
+                <button onclick="analyzeStory()">🔍 Analyze Consistency</button>
+            </div>
+
+            <!-- Results Panel -->
+            <div class="results-panel">
+                <h2>Analysis Results</h2>
+                <div id="results-container" class="hidden">
+                    <div id="results-content" class="results-content">
+                        <!-- Results will be populated here -->
+                    </div>
+                </div>
+                <div id="no-results" style="text-align: center; color: #999; padding: 50px 20px;">
+                    <p>Enter story and backstory, then click "Analyze Consistency"</p>
+                    <p style="font-size: 0.9em; margin-top: 10px;">Results will appear here</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // File upload handlers
+        document.getElementById('narrative-file').addEventListener('change', (e) => {
+            handleFileUpload(e, 'narrative');
+        });
+
+        document.getElementById('backstory-file').addEventListener('change', (e) => {
+            handleFileUpload(e, 'backstory');
+        });
+
+        function handleFileUpload(event, fieldType) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const content = e.target.result;
+                if (fieldType === 'narrative') {
+                    document.getElementById('narrative').value = content;
+                    document.getElementById('narrative-count').textContent = content.length;
+                } else {
+                    document.getElementById('backstory').value = content;
+                    document.getElementById('backstory-count').textContent = content.length;
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // Update character count
+        document.getElementById('narrative').addEventListener('input', (e) => {
+            document.getElementById('narrative-count').textContent = e.target.value.length;
+        });
+
+        document.getElementById('backstory').addEventListener('input', (e) => {
+            document.getElementById('backstory-count').textContent = e.target.value.length;
+        });
+
+        async function analyzeStory() {
+            const narrative = document.getElementById('narrative').value;
+            const backstory = document.getElementById('backstory').value;
+
+            // Validation
+            if (!narrative.trim()) {
+                showError('Please enter a narrative');
+                return;
+            }
+            if (!backstory.trim()) {
+                showError('Please enter a backstory');
+                return;
+            }
+
+            // Show loading
+            showLoading();
+
+            try {
+                const response = await fetch('/api/v1/story/analyze', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        narrative: narrative,
+                        backstory: backstory
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Analysis failed');
+                }
+
+                const result = await response.json();
+                displayResults(result);
+            } catch (error) {
+                showError(error.message);
+            }
+        }
+
+        function showLoading() {
+            const container = document.getElementById('results-container');
+            const content = document.getElementById('results-content');
+            const noResults = document.getElementById('no-results');
+
+            content.innerHTML = '<div class="loading"><div class="spinner"></div><p>Analyzing story... Running 7 consistency modules</p></div>';
+            container.classList.remove('hidden');
+            noResults.classList.add('hidden');
+        }
+
+        function showError(message) {
+            const container = document.getElementById('results-container');
+            const content = document.getElementById('results-content');
+            const noResults = document.getElementById('no-results');
+
+            content.innerHTML = `<div class="error">❌ ${message}</div>`;
+            container.classList.remove('hidden');
+            noResults.classList.add('hidden');
+        }
+
+        function displayResults(result) {
+            const container = document.getElementById('results-container');
+            const content = document.getElementById('results-content');
+            const noResults = document.getElementById('no-results');
+
+            let html = '';
+
+            // Verdict Box
+            const verdictClass = result.overall_verdict === 1 ? 'consistent' : 'contradicts';
+            const verdictText = result.overall_verdict === 1 ? '✓ CONSISTENT' : '✗ CONTRADICTS';
+            html += `
+                <div class="verdict-box verdict-${verdictClass}">
+                    <div>Final Verdict</div>
+                    <div class="verdict-value">${verdictText} (${result.overall_verdict})</div>
+                    <div class="confidence">
+                        Confidence: ${(result.confidence * 100).toFixed(1)}%
+                    </div>
+                </div>
+            `;
+
+            // Summary
+            html += `
+                <div class="summary">${result.summary}</div>
+            `;
+
+            // Module Results
+            html += '<h3 style="margin-top: 20px; margin-bottom: 15px;">📊 Module Analysis</h3>';
+            result.module_results.forEach(module => {
+                const moduleClass = module.verdict === 1 ? 'consistent' : 'contradicts';
+                const moduleVerdictText = module.verdict === 1 ? '✓ Consistent' : '✗ Contradicts';
+                const indicator = module.verdict === 1 ? '✓' : '✗';
+
+                html += `
+                    <div class="module-result ${moduleClass}">
+                        <div class="module-header">
+                            <div class="module-name">
+                                <span class="status-indicator ${moduleClass}"></span>
+                                ${module.module_name}
+                            </div>
+                            <div class="module-verdict ${moduleClass}">${moduleVerdictText}</div>
+                        </div>
+                        <div class="module-score">Score: ${(module.score * 100).toFixed(1)}%</div>
+                        <div class="module-reasoning">${escapeHtml(module.reasoning)}</div>
+                    </div>
+                `;
+            });
+
+            // Final Reasoning
+            html += `
+                <div>
+                    <h3 style="margin-top: 20px; margin-bottom: 10px;">📋 Final Analysis</h3>
+                    <div class="final-reasoning">${escapeHtml(result.final_reasoning)}</div>
+                </div>
+            `;
+
+            content.innerHTML = html;
+            container.classList.remove('hidden');
+            noResults.classList.add('hidden');
+        }
+
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+    </script>
+</body>
+</html>
